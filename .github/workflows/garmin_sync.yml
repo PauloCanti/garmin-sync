@@ -1,0 +1,55 @@
+name: Garmin Sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Días a sincronizar hacia atrás"
+        required: false
+        default: "14"
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar garmin_health_data
+        run: pip install "garmin_health_data==2.6.1"
+
+      - name: Autenticar con Garmin Connect
+        env:
+          GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+        run: |
+          python - <<'PYEOF'
+          from garmin_health_data.auth import refresh_tokens
+          import os
+          email = os.environ["GARMIN_EMAIL"]
+          password = os.environ["GARMIN_PASSWORD"]
+          print(f"Autenticando como {email}...")
+          refresh_tokens(email, password, silent=False)
+          print("Tokens guardados correctamente.")
+          PYEOF
+
+      - name: Sincronizar datos Garmin
+        env:
+          GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+        run: |
+          python garmin_cloud_sync.py --days ${{ inputs.days || '14' }}
+
+      - name: Subir base de datos como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: garmin-data-${{ github.run_number }}
+          path: garmin_data.db
+          retention-days: 7
+          if-no-files-found: error
