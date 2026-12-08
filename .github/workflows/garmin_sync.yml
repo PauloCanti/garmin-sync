@@ -24,20 +24,12 @@ jobs:
       - name: Instalar garmin_health_data
         run: pip install "garmin_health_data==2.6.1"
 
-      - name: Autenticar con Garmin Connect
+      - name: Cargar tokens Garmin
         env:
-          GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
-          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          GARMIN_TOKENS_JSON: ${{ secrets.GARMIN_TOKENS_JSON }}
         run: |
-          python - <<'PYEOF'
-          from garmin_health_data.auth import refresh_tokens
-          import os
-          email = os.environ["GARMIN_EMAIL"]
-          password = os.environ["GARMIN_PASSWORD"]
-          print(f"Autenticando como {email}...")
-          refresh_tokens(email, password, silent=False)
-          print("Tokens guardados correctamente.")
-          PYEOF
+          mkdir -p ~/.garminconnect/90151579
+          printf '%s' "$GARMIN_TOKENS_JSON" > ~/.garminconnect/90151579/garmin_tokens.json
 
       - name: Sincronizar datos Garmin
         env:
